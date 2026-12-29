@@ -44,8 +44,9 @@ DecryptionResult DecryptToken(const std::string& token, const KeyContainer& keys
         return DecryptionResult::MakeError(DecryptionStatus::INVALID_PAYLOAD);
     }
 
-    // check the whole ad token string instead of the headerStr to make sure
-    const bool isBase64UrlEncoding = std::any_of(token.begin(), token.end(), [](char c) { return c == '-' || c == '_'; });
+    // '-' and '_' may be absent from a Base64URL token by chance, so treat the token as Base64URL
+    // unless it contains '+' or '/', which only exist in standard Base64
+    const bool isBase64UrlEncoding = std::none_of(token.begin(), token.end(), [](char c) { return c == '+' || c == '/'; });
     try {
         std::vector<std::uint8_t> encryptedId;
         std::vector<std::uint8_t> headerBytes;

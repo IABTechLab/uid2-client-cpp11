@@ -148,6 +148,27 @@ TEST(EncryptionTestsV4, CanDecryptV4TokenEncodedAsBase64)
     DecryptAndAssertSuccess(client, base64NonURLAdTokenV4);
 }
 
+// A V4 token is unpadded Base64URL even when its random bytes happen to produce neither '-' nor '_'.
+TEST(EncryptionTestsV4, CanDecryptV4TokenWithoutBase64UrlSpecialCharacters)
+{
+    UID2Client client("ep", "ak", CLIENT_SECRET, IdentityScope::UID2);
+    client.RefreshJson(KeySetToJson({MASTER_KEY, SITE_KEY}));
+
+    // generated from EXAMPLE_UID, MASTER_KEY and SITE_KEY
+    const std::string advertisingToken =
+        "A4AAAACkuyxcwDy9N5q5t7PdRviMiy1QZTUyJ2j0MrO6PzplWQ5MQtkXU2yKDZGrQN8X0kYMOhMa1MRDjZXq6aIN1dfpXr8swoxz"
+        "l0jOEk4OmHnJTXGOkeOzUiabqy7UJECuZhtQAMU9VLsSHubhhE6xf8Opx5P6OU14hyCQJjrsPCjfnjSQ6BgYt29aoVcXwU0gLzol"
+        "NdPZ66nHpPTNci5fDw";
+    const Timestamp tokenExpiry = Timestamp::FromEpochSecond(1735689600);  // 2025-01-01T00:00:00Z
+    ASSERT_EQ(std::string::npos, advertisingToken.find_first_of("-_"));
+    ASSERT_NE(0U, advertisingToken.size() % 4);
+
+    DecryptAndAssertSuccess(client, advertisingToken, tokenExpiry.AddSeconds(-1));
+
+    // the same token re-encoded as padded Base64
+    DecryptAndAssertSuccess(client, advertisingToken + "==", tokenExpiry.AddSeconds(-1));
+}
+
 TEST(EncryptionTestsV4, SmokeTest)
 {
     UID2Client client("ep", "ak", CLIENT_SECRET, IdentityScope::UID2);
